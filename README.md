@@ -17,7 +17,7 @@ The project began as a 2019 course project at the Neural Engineering Laboratory,
 | Held-out micro-F1, codes 0/1/2, 4-sigma detection | 0.7131 |
 | Held-out micro-F1, codes 0/1/2, two-tier detection | 0.7368 |
 
-The held-out event-level scores use the last 30% of each recording by time. GMM-ICL obtained an all-code ARI of 0.8995 in simulation 3, compared with perfect agreement on the matched events of simulations 1 and 2. The two-tier detector includes additional unresolved candidates between 3.5 and 4 sigma, increasing all-code recall at the cost of precision. The tabulated scores are from the completed November 22, 2026 reference execution.
+The held-out event-level scores use the last 30% of each recording by time. GMM-ICL obtained an all-code ARI of 0.8995 in simulation 3, compared with perfect agreement on the matched events of simulations 1 and 2. The two-tier detector includes additional unresolved candidates between 3.5 and 4 sigma, increasing all-code recall at the cost of precision. The tables report the reference results.
 
 ![Nine-method comparison on simulation 3](Figures/simulation_3_nine_methods.png)
 
@@ -59,15 +59,15 @@ python -m pytest -q
 
 Open [the benchmark notebook](Notebooks/01_spike_sorting_benchmark.ipynb). The default `RUN_MODE = "reference"` loads the tracked tables and figures without requiring the source recordings. To repeat the analysis, place `simulation_1.mat` through `simulation_5.mat` in `Data/`, verify them against `Data/SHA256SUMS.txt`, and set `RUN_MODE = "recompute"`. For Colab, set `DATA_DIR_OVERRIDE` if the recordings are stored in a different Drive folder. Keep `FULL_VALIDATION = True` to run the ten-seed and supplementary controls. Each recomputation writes to a separate local output directory, leaving the published tables intact; `RESUME_OUTPUT_DIR` points to an earlier run if a validation stage was interrupted.
 
-The reference environment used Python 3.13.18, NumPy 2.4.6, SciPy 1.16.3, pandas 2.2.3, and scikit-learn 1.6.1. A December 10, 2026 replay with scikit-learn 1.8.0, Python 3.13.5, NumPy 2.3.5, and SciPy 1.17.0 matched 43 of 45 primary all-code ARI values; the two differences were HDBSCAN on simulations 3 and 5. All held-out event-level micro-F1 values matched. Supplementary sweeps were also replayed, with differences in HDBSCAN-related diagnostics and small amplitude-quantile rounding differences. The [manifest](Results/manifest.json) records the reference execution, source hashes, and the replay comparison. Published figures and numerical tables remain those of the reference environment.
+The reference environment used Python 3.13.18, NumPy 2.4.6, SciPy 1.16.3, pandas 2.2.3, and scikit-learn 1.6.1. A replay in an updated environment with scikit-learn 1.8.0 reproduced 43 of 45 primary all-code ARI values and all held-out micro-F1 scores, with small HDBSCAN differences in simulations 3 and 5. The [manifest](Results/manifest.json) records the reference configuration and source hashes.
 
 ## Data availability
 
-The five source MAT files are maintained separately from Git. Their SHA-256 fingerprints are recorded in [Data/SHA256SUMS.txt](Data/SHA256SUMS.txt). The [v1.0.0 release](https://github.com/SamGhanbarzadeh0/Extracellular-Spike-Sorting/releases/tag/v1.0.0) contains a release-asset checksum list; the full reference-results archive and source MAT bundle are not attached there as of December 10, 2026. The code license does not extend to laboratory-provided data.
+The five source MAT files are maintained separately from Git. Their SHA-256 fingerprints are recorded in [Data/SHA256SUMS.txt](Data/SHA256SUMS.txt). The [v1.0.0 release](https://github.com/SamGhanbarzadeh0/Extracellular-Spike-Sorting/releases/tag/v1.0.0) contains a release-asset checksum list; the full reference-results archive and source MAT bundle are not attached there. The code license does not extend to laboratory-provided data.
 
 ## Limitations
 
-The five simulated recordings contain reference codes 0, 1, and 2. Code 0 may represent background or multi-unit activity; its biological identity, the original onset-index convention, and the millisecond interpretation of `samplingInterval` require the source simulator documentation. Matched-event ARI is conditional on detection and matching, whereas event-level F1 includes missed events and assignment errors. The chronological holdout is within recordings already used to explore features and thresholds, and training annotations are used for Hungarian relabeling only at evaluation. G-means, X-means, PG-means, HDBSCAN reassignment, and DP-means implement the adaptations described in `Scripts/clustering.py`; the GMM criterion uses a soft-entropy approximation to ICL. Absolute information criteria across feature spaces of different scales and dimensions are not directly comparable. Refractory-interval violations and event-level bootstrap intervals are descriptive diagnostics; they do not establish single-unit isolation or account for all temporal dependence.
+The biological identity of code 0, the original onset indexing and the sampling interval unit remain unresolved without the simulator documentation. Matched-event ARI omits missed detections, while event-level F1 counts them and uses training annotations only to map clusters to reference codes for evaluation. The chronological holdout uses recordings already examined during method and feature selection, rather than an independent dataset. Several clustering implementations are adapted variants, and the soft-entropy ICL approximation should not be compared across differently scaled feature spaces. Refractory violations and event-level bootstrap intervals describe the fitted partitions but do not certify single-unit isolation or capture all temporal dependence.
 
 ## References
 
@@ -81,6 +81,6 @@ The five simulated recordings contain reference codes 0, 1, and 2. Code 0 may re
 
 ## License
 
-The code and author-owned documentation are available under the [MIT License](LICENSE). External laboratory data and third-party material remain subject to their own terms.
+The code and documentation are available under the [MIT License](LICENSE). External laboratory data and third-party material remain subject to their own terms.
 
 Sam Ghanbarzadeh | [ORCID 0000-0003-4040-1098](https://orcid.org/0000-0003-4040-1098)

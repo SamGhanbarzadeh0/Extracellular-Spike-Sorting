@@ -16,7 +16,7 @@ METHODS = ("K-means", "Fuzzy C-means", "SOM", "G-means", "GMM-ICL", "X-means", "
     "HDBSCAN", "DP-means")
 
 
-@ dataclass(frozen=True)
+@dataclass(frozen=True)
 class Config:
     dt_unit: str = "ms"  # Sampling interval is interpreted in milliseconds.
     low_hz: float = 300.0
@@ -130,8 +130,8 @@ def _som_single(X, k, seed, epochs=12):
             bmu = int(np.argmin(((w - xi)**2).sum(axis=1)))
             progress = tick / steps
             alpha = 0.20 * (0.012 / 0.20)**progress
-            radius = max(.35, max(1, k / 2) * (.35 / max(1, k / 2))**progress)
-            h = np.exp(-.5 * ((grid - bmu) / radius)**2)
+            radius = max(0.35, max(1, k / 2) * (0.35 / max(1, k / 2))**progress)
+            h = np.exp(-0.5 * ((grid - bmu) / radius)**2)
             w += alpha * h[:, None] * (xi - w)
             tick += 1
         quantization_curve.append(float(np.mean(np.min(np.sum((X[:, None, :] - w[None, :,
@@ -143,7 +143,7 @@ def _som_single(X, k, seed, epochs=12):
         w = KMeans(n_clusters=k, n_init=5, random_state=seed).fit(X).cluster_centers_
     km = KMeans(n_clusters=k, init=w, n_init=1, max_iter=150, random_state=seed).fit(X)
     return km.labels_, {"epochs": epochs,
-        "topology": "one-dimensional SOM plus disclosed Lloyd refinement",
+        "topology": "one-dimensional SOM with Lloyd refinement",
                            "pure_som_cluster_sizes": pure_sizes.tolist(),
                            "quantization_curve": quantization_curve,
                            "distortion_final": float(km.inertia_),
@@ -192,7 +192,7 @@ def _ashman_d_2groups(X, labels, centers):
     b = z[np.asarray(labels) == 1]
     if min(len(a), len(b)) < 2:
         return 0.0
-    return float(abs(a.mean() - b.mean()) / max(np.sqrt(.5 * (a.var() + b.var())), 1e-12))
+    return float(abs(a.mean() - b.mean()) / max(np.sqrt(0.5 * (a.var() + b.var())), 1e-12))
 
 
 def _two_means_candidates(X, seed, min_size=15):
@@ -203,7 +203,7 @@ def _two_means_candidates(X, seed, min_size=15):
         return []
     mu = X.mean(axis=0)
     r2 = np.sum((X - mu)**2, axis=1)
-    upper = np.argsort(r2)[-max(min_size, int(np.ceil(.05 * n))):]
+    upper = np.argsort(r2)[-max(min_size, int(np.ceil(0.05 * n))):]
     base = np.ones(n, dtype=bool)
     base[upper] = False
     initials = [None]
@@ -257,7 +257,7 @@ def _gmeans_tail_ashman(X, cfg, seed):
             if valid:
                 # Rank candidate splits by their projected separation evidence.
                 a, chosen = min(valid,
-                    key=lambda pair:(0 if pair[0]["initializer"] == "standard" else 1,
+                    key=lambda pair: (0 if pair[0]["initializer"] == "standard" else 1,
                         pair[0]["inertia"]))
                 candidates.extend(a["centers"])
                 splits += 1
@@ -344,8 +344,8 @@ def _gmeans_icl_split_guard(X, cfg, seed):
             break
     return labels, {"selected_k": len(centers), "k_history": k_history,
         "k_cap_hit": k_cap_hit, "local_icl_decisions": split_log,
-        "selection_rule": "split iff projected AD rejects normality and canonical local soft-ICL decreases; hard-split D is descriptive only",
-        "variant": "G-means + local soft-ICL split guard (explicit noncanonical hybrid)"}
+        "selection_rule": "split when projected AD rejects normality and local soft-ICL decreases; Ashman D is diagnostic",
+        "variant": "G-means with local soft-ICL split criterion"}
 
 
 def _gmm(X, k, seed, n_init=1):
@@ -406,12 +406,12 @@ def xmeans(X, cfg, seed):
             if not attempts:
                 cand.append(c)
                 continue
-            g1 = GaussianMixture(n_components=1, covariance_type="full", reg_covar=.01,
+            g1 = GaussianMixture(n_components=1, covariance_type="full", reg_covar=0.01,
                                random_state=seed, n_init=2).fit(sub)
             bic1 = float(g1.bic(sub))
             records = []
             for a in attempts:
-                g2 = GaussianMixture(n_components=2, covariance_type="full", reg_covar=.01,
+                g2 = GaussianMixture(n_components=2, covariance_type="full", reg_covar=0.01,
                          random_state=seed, n_init=2, means_init=a["centers"]).fit(sub)
                 gain = bic1 - float(g2.bic(sub))
                 threshold = float(cfg.xmeans_bic_penalty_factor * X.shape[1] * np.log(len(sub)))
@@ -420,7 +420,7 @@ def xmeans(X, cfg, seed):
                                     "bic_two": float(g2.bic(sub)), "accepted": ok})
             valid = [z for z in records if z["accepted"]]
             if valid:
-                best = max(valid, key=lambda z:z["improvement"])
+                best = max(valid, key=lambda z: z["improvement"])
                 cand.extend(best["candidate"]["centers"])
                 accepted += 1
             else:
@@ -486,7 +486,7 @@ def _pgmeans_train_dipoles(X, cfg, seed):
         pvals = []
         for unit in directions:
             vals = test @ unit
-            proj_cdf = lambda v, unit = unit, model = model: _mixture_projected_cdf(np.atleast_1d(v), unit, model)
+            proj_cdf = lambda v, unit=unit, model=model: _mixture_projected_cdf(np.atleast_1d(v), unit, model)
             pvals.append(float(kstest(vals, proj_cdf, method="asymp").pvalue))
         passed = all(p >= cfg.pg_alpha / len(directions) for p in pvals)
         checks.append({"k": k, "ks_p_values": pvals, "pass_test": passed,
@@ -502,7 +502,7 @@ def _pgmeans_train_dipoles(X, cfg, seed):
         "k_cap_hit": (not accepted and chosen >= cfg.pg_max_k),
         "holdout_fraction": cfg.pg_holdout,
         "checks": checks, "test_accepted": accepted,
-        "variant": "train-only centroid dipoles + PCA/random KS directions, disjoint holdout; noncanonical PG-means"}
+        "variant": "PG-means with training-derived centroid contrasts, PCA and random KS projections on a holdout"}
 
 
 def hdbscan(X, cfg, seed):
@@ -539,7 +539,7 @@ def hdbscan(X, cfg, seed):
          "postassign_mahalanobis_radius": float(cfg.hdbscan_mahalanobis_radius),
          "postassign_count": reassigned,
          "raw_hdbscan_labels": raw.tolist(), "noisy_label": -1, "stochastic": False,
-         "variant": "HDBSCAN + explicitly disclosed Mahalanobis boundary reassignment"}
+         "variant": "HDBSCAN with Mahalanobis boundary reassignment"}
 
 
 def _dpmeans_microprune(X, cfg, seed):
@@ -589,7 +589,7 @@ def _dpmeans_microprune(X, cfg, seed):
                        "lambda_squared": cfg.dp_lambda, "objective": history,
                        "min_cluster_size": cfg.dp_min_cluster_size,
                        "microcluster_reassignments": pruned_history,
-                       "variant": "DP-means with microcluster pruning; not monotone original DP-means"}
+                       "variant": "DP-means with microcluster merging"}
 
 
 def _dpmeans_lambda_path_ch(X, cfg, seed):
@@ -623,11 +623,11 @@ def _dpmeans_lambda_path_ch(X, cfg, seed):
         fallback = False
     score, labels, metadata, lam = best
     metadata = {**metadata, "lambda_squared": float(lam),
-        "dp_penalty_calibration": "prespecified trace(var) multiplier grid; train labels unused",
+        "dp_penalty_calibration": "fixed variance-trace multiplier grid; no reference labels",
         "dp_lambda_grid": curve, "lambda_selection_score": (float(score) if np.isfinite(score) else None),
         "mean_squared_radius": trace, "lambda_search_failure": bool(fallback),
         "selected_k": int(len(np.unique(labels))),
-        "variant": "DP-means + microprune + CH-selected lambda path (noncanonical hybrid)"}
+        "variant": "DP-means with microcluster merging and CH penalty selection"}
     return labels, metadata
 
 
@@ -712,7 +712,7 @@ def _pgmeans_baseline(X, cfg, seed):
         pvals = []
         for unit in directions:
             vals = test @ unit
-            proj_cdf = lambda v, unit = unit, model = model: _mixture_projected_cdf(np.atleast_1d(v), unit, model)
+            proj_cdf = lambda v, unit=unit, model=model: _mixture_projected_cdf(np.atleast_1d(v), unit, model)
             pvals.append(float(kstest(vals, proj_cdf, method="asymp").pvalue))
         passed = all(p >= cfg.pg_alpha / len(directions) for p in pvals)
         checks.append({"k": k, "ks_p_values": pvals, "pass_test": passed})
@@ -807,7 +807,7 @@ def fit_method(method, X, cfg, seed):
                 cfg.dp_lambda_floor)
         else:
             mean_sq_radius = float(np.mean(np.sum((X - X.mean(axis=0))**2, axis=1)))
-            calibrated_lambda = cfg.dp_lambda * X.shape[1] / 3.
+            calibrated_lambda = cfg.dp_lambda * X.shape[1] / 3.0
         if cfg.dpmeans_variant != "lambda_path_ch":
             dp_cfg = replace(cfg, dp_lambda=calibrated_lambda)
             lab, meta = dpmeans(X, dp_cfg, seed)

@@ -33,7 +33,7 @@ def read_mat(path: Path, cfg: Config) -> dict:
         raise ValueError("Invalid voltage trace")
     dt = float(raw["samplingInterval"])
     if cfg.dt_unit != "ms":
-        raise ValueError("dt_unit must be explicitly verified; supported working interpretation: ms")
+        raise ValueError("The supported sampling interval unit is ms")
     fs = 1000.0 / dt
     if not (cfg.high_hz < fs / 2 and 10000 < fs < 200000):
         raise ValueError(f"Invalid fs={fs}")
@@ -65,7 +65,7 @@ def detect(rec: dict, cfg: Config) -> dict:
     else:
         raise ValueError("polarity must be positive, negative or absolute")
     distance = max(1, round(cfg.refractory_detect_ms * 1e-3 * rec["fs"]))
-    peaks, props = find_peaks(y, height=cfg.threshold_sigma * sigma, distance=distance)
+    peaks, _ = find_peaks(y, height=cfg.threshold_sigma * sigma, distance=distance)
     pre = cfg.pre_samples
     post = cfg.waveform_samples - pre - 1
     valid = (peaks >= pre) & (peaks + post < len(voltage))
@@ -92,8 +92,8 @@ def _haar_coefficients(waves: np.ndarray) -> np.ndarray:
     offset = 0
     width = 64
     while width > 1:
-        avg = (work[:, :width:2] + work[:, 1:width:2]) / np.sqrt(2.)
-        dif = (work[:, :width:2] - work[:, 1:width:2]) / np.sqrt(2.)
+        avg = (work[:, :width:2] + work[:, 1:width:2]) / np.sqrt(2.0)
+        dif = (work[:, :width:2] - work[:, 1:width:2]) / np.sqrt(2.0)
         out[:, offset:offset + width // 2] = dif
         offset += width // 2
         work[:, :width // 2] = avg
@@ -129,12 +129,12 @@ def _ks_non_gaussianity(A):
     z = (A - mu) / np.maximum(sd, 1e-12)
     D = np.array([float(kstest(z[:, j], "norm").statistic)
                   for j in range(A.shape[1])], dtype=float)
-    D[sd < max(1e-12, 1e-5 * np.median(sd))] = 0.
+    D[sd < max(1e-12, 1e-5 * np.median(sd))] = 0.0
     return D, mu, sd
 
 
 def features(waves: np.ndarray, n_pcs: int, mode: str = "db4_ks_weighted_pca",
-             wavelet_coeffs: int = 10, fit_fraction: float = .70) -> tuple[np.ndarray, dict]:
+             wavelet_coeffs: int = 10, fit_fraction: float = 0.7) -> tuple[np.ndarray, dict]:
     """Fit each feature transform using chronological training events.
 
     The available representations are weighted db4 coefficients followed by PCA,
@@ -159,7 +159,7 @@ def features(waves: np.ndarray, n_pcs: int, mode: str = "db4_ks_weighted_pca",
                  else _haar_coefficients(waves))
         D, mu, sd = _ks_non_gaussianity(coeff[:cut])
         if mode in ("haar_ks", "wavelet_ks"):
-            D[-1] = 0.  # Drop the coarse Haar DC coefficient.
+            D[-1] = 0.0  # Drop the coarse Haar DC coefficient.
         if mode == "db4_ks_weighted_pca":
             # Rank coefficients using training waveforms.
             weights = D**2

@@ -85,9 +85,9 @@ def detection_summary(peaks, ref, cls, pi, ti):
     tp = len(pi)
     n_ref = len(ref)
     n_pred = len(peaks)
-    prec = tp / n_pred if n_pred else 0.
-    rec = tp / n_ref if n_ref else 0.
-    f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0.
+    prec = tp / n_pred if n_pred else 0.0
+    rec = tp / n_ref if n_ref else 0.0
+    f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
     nonzero_total = int(np.sum(cls > 0))
     nonzero_matched = int(np.sum(cls[ti] > 0))
     return {"tp_annotated": tp, "fp_unmatched": n_pred - tp, "fn_annotated": n_ref - tp,
@@ -102,7 +102,7 @@ def detection_summary(peaks, ref, cls, pi, ti):
                     return_counts=True))},
                 "n_nonzero_reference": nonzero_total, "n_nonzero_matched": nonzero_matched,
                 "recall_nonzero_annotated": (nonzero_matched / nonzero_total if nonzero_total else None),
-                "caveat": "class 0 semantics unverified; not certified single-neuron ground truth"}
+                "caveat": "The supplied codes are annotation categories; the identity of code 0 is unknown."}
 
 
 def rpv_by_cluster(peaks, labels, fs, ref_ms):
@@ -111,7 +111,7 @@ def rpv_by_cluster(peaks, labels, fs, ref_ms):
         if lab < 0:
             continue  # Keep HDBSCAN outliers separate from assigned clusters.
         p = np.sort(peaks[labels == lab])
-        isi = np.diff(p) / fs * 1000.
+        isi = np.diff(p) / fs * 1000.0
         n = int((isi < ref_ms).sum())
         d = int(len(isi))
         out.append({"label": int(lab), "n_spikes": len(p), "rpv_count": n, "intervals": d,
@@ -186,7 +186,7 @@ def bootstrap_ari(ref, labels, n=100, seed=2019):
 
 def template_holdout(waves, cfg, seed):
     """Chronological holdout template matching for evaluation."""
-    n = int(.7 * len(waves))
+    n = int(0.7 * len(waves))
     if n < cfg.fixed_k * 10 or n >= len(waves):
         return {"status": "insufficient events"}
     a = waves[:n].astype("float64")
@@ -197,7 +197,7 @@ def template_holdout(waves, cfg, seed):
     return {"status": "ok", "train_events": n, "test_events": len(b),
                 "mean_squared_template_distance": float(d2[np.arange(len(b)), lab].mean()),
                 "assigned_template_count": int(len(np.unique(lab))),
-                "limitation": "No true labels used in template construction; held-out feature-space distortion only"}
+                "limitation": "Templates use no reference labels; the score measures held-out feature-space distortion."}
 
 
 def analyze_session(path, out, cfg, methods=METHODS, seed=None, plot=True):
@@ -262,16 +262,16 @@ def analyze_session(path, out, cfg, methods=METHODS, seed=None, plot=True):
        "class0_reference_recall": int(np.sum(rec["cls"][ti] == 0)) / max(1,
            int(np.sum(rec["cls"] == 0))),
        "matched_class_counts": detect_stats["matched_class_counts"],
-       "limitation": "Code 0 semantics and annotation completeness unverified."}
+       "limitation": "The identity of code 0 and annotation completeness are unknown."}
 
     summary["method_details"] = details
     if plot:
-        _plot_comparison(out / f"{rec["name"]}_nine_methods.png", X, labels_dict, seed)
+        _plot_comparison(out / f"{rec['name']}_nine_methods.png", X, labels_dict, seed)
         _plot_comparison(figure_folder / "03_nine_method_comparison.png", X, labels_dict, seed)
         plot_reference_contingencies(rec, labels_dict, pi, ti,
             figure_folder / "04_reference_contingency.png")
         plot_session_summary(rec, rows, figure_folder / "05_method_quality_summary.png")
-    np.savez_compressed(out / f"{rec["name"]}_labels.npz", detected_peak_samples=det["peaks"],
+    np.savez_compressed(out / f"{rec['name']}_labels.npz", detected_peak_samples=det["peaks"],
                         reference_match_pred_indices=pi.astype(np.int32),
                         reference_match_ref_indices=ti.astype(np.int32),
                         reference_class=rec["cls"],
@@ -301,8 +301,8 @@ def stability_session(path, cfg, seeds=range(2019, 2029), methods=METHODS):
         rows.append({"dataset": rec["name"], "method": method, "n_seeds": len(labs),
                          "k_min": min(counts), "k_max": max(counts),
                          "k_values": ",".join(map(str, counts)),
-                         "mean_pairwise_to_first_ARI": np.mean(agreement) if agreement else 1.,
-                         "min_pairwise_to_first_ARI": np.min(agreement) if agreement else 1.,
+                         "mean_pairwise_to_first_ARI": np.mean(agreement) if agreement else 1.0,
+                         "min_pairwise_to_first_ARI": np.min(agreement) if agreement else 1.0,
                          "mean_fit_s": float(np.mean(runtimes))})
     return rows
 
@@ -349,9 +349,9 @@ def method_specific_sensitivity_session(path, cfg):
         wavelet_coeffs=cfg.wavelet_coeffs)
     pi, ti = match_onsets_to_peaks(det["peaks"], rec["ref"], cfg)
     experiments = []
-    for m in (1.5, 2., 3., 5.):
+    for m in (1.5, 2.0, 3.0, 5.0):
         experiments.append(("Fuzzy C-means", "fcm_m", m, replace(cfg, fcm_m=m)))
-    for a in (.01, .025):
+    for a in (0.01, 0.025):
         experiments.append(("G-means", "gmeans_alpha", a, replace(cfg, gmeans_alpha=a)))
     for p in (4, 8):
         experiments.append(("PG-means", "pg_n_projections", p, replace(cfg,
@@ -547,13 +547,13 @@ def cross_method_audit(comparison, stability=None):
             flags.append("NO_DENSE_CLUSTERS")
         if int(r["k"]) == 1:
             flags.append("ONE_CLUSTER")
-        if float(r["noise_frac"]) > .4:
+        if float(r["noise_frac"]) > 0.4:
             flags.append("HIGH_OUTLIER_FRACTION")
         if np.isfinite(r["ari_nonzero_matched"]) and r["ari_nonzero_matched"] < 0.15:
             flags.append("LOW_NONZERO_REFERENCE_AGREEMENT")
         if stability is not None and len(stability):
             a = stability[(stability.dataset == r.dataset) & (stability.method == r.method)]
-            if len(a) and float(a.iloc[0]["mean_pairwise_to_first_ARI"]) < .7:
+            if len(a) and float(a.iloc[0]["mean_pairwise_to_first_ARI"]) < 0.7:
                 flags.append("INITIALIZATION_SENSITIVE")
         rows.append({"dataset": r.dataset, "method": r.method,
             "flags": "; ".join(flags) if flags else "NONE"})
@@ -601,7 +601,7 @@ def feature_config_holdout_benchmark(data_dir, out_dir, cfg=Config(), recordings
         rec = read_mat(Path(data_dir) / f"simulation_{index}.mat", cfg)
         det = detect(rec, cfg)
         n = len(det["waves"])
-        cutoff = max(30, min(n - 5, int(.70 * n)))
+        cutoff = max(30, min(n - 5, int(0.7 * n)))
         pi, ti = match_onsets_to_peaks(det["peaks"], rec["ref"], cfg)
         in_test = pi >= cutoff
         matched_test_pred = pi[in_test] - cutoff
@@ -613,7 +613,7 @@ def feature_config_holdout_benchmark(data_dir, out_dir, cfg=Config(), recordings
                           "reference_codes": sorted(set(rec["cls"].tolist()))})
         for display_name, mode, embedding_dim in FEATURE_CONFIGS:
             X, meta = features(det["waves"], n_pcs=embedding_dim, mode=mode,
-                            wavelet_coeffs=10, fit_fraction=.70)
+                            wavelet_coeffs=10, fit_fraction=0.7)
             assert meta["feature_fit_spikes"] == cutoff and len(X) == n
             train, test = X[:cutoff], X[cutoff:]
             gmm_candidates = []
@@ -630,9 +630,9 @@ def feature_config_holdout_benchmark(data_dir, out_dir, cfg=Config(), recordings
                                      "train_soft_entropy": h,
                                      "converged": bool(gm.converged_)})
                 gmm_candidates.append((icl, b, k, gm))
-            best_icl, raw_bic, best_k, best_model = min(gmm_candidates, key=lambda it:it[0])
+            best_icl, raw_bic, best_k, best_model = min(gmm_candidates, key=lambda it: it[0])
             best_bic, k_bic, bic_model = min(((b, k, model) for icl, b, k,
-                model in gmm_candidates), key=lambda it:it[0])
+                model in gmm_candidates), key=lambda it: it[0])
             bic_test_predictions = bic_model.predict(test)
             test_predictions = best_model.predict(test)
             pred_matched = test_predictions[matched_test_pred]
@@ -667,7 +667,7 @@ def feature_config_holdout_benchmark(data_dir, out_dir, cfg=Config(), recordings
                    "feature_details": json.dumps(json_safe(meta)),
                    "model_converged": bool(best_model.converged_)}
             records.append(r)
-            # Durable partial progress in the current run directory (never treated as final results).
+            # Save partial progress.
             progress_csv = out_dir / "GMM_ICL_FEATURE_CONFIG_HOLDOUT_IN_PROGRESS.csv"
             progress_json = out_dir / "FEATURE_CONFIG_PROGRESS.json"
             partial_path = progress_csv.with_suffix(".tmp")
@@ -679,7 +679,7 @@ def feature_config_holdout_benchmark(data_dir, out_dir, cfg=Config(), recordings
                 "last_dataset": rec["name"],
                 "last_configuration": display_name}, indent=2), encoding="utf-8")
             print(f"Feature configurations: {len(records)}/{len(recordings)*len(FEATURE_CONFIGS)} completed", flush=True)
-            print(f"{rec["name"]:12s} | {display_name:22s} | K={best_k} | "
+            print(f"{rec['name']:12s} | {display_name:22s} | K={best_k} | "
                   f"ARI(nonzero)={ari_nonzero:.3f} | ARI(all)={ari_all:.3f}", flush=True)
     frame = pd.DataFrame(records)
     bic = pd.DataFrame(bic_rows)
@@ -692,7 +692,7 @@ def feature_config_holdout_benchmark(data_dir, out_dir, cfg=Config(), recordings
                   "selection": "Training ICL=BIC+2*soft entropy only; raw BIC comparator logged; no reference labels used",
                   "fixed_detection": "4 sigma / same peaks for three feature configurations",
                   "k_grid": [1, int(k_max)],
-                  "limitation": "Model family shortlisted post hoc on these same five recordings; independent validation is required",
+                  "limitation": "Model family selected after inspection of these five recordings; no independent validation set.",
                   "annotation_zero": "Unresolved biological meaning; both nonzero and all-coded ARI reported",
                   "source_recordings": [f"simulation_{i}.mat" for i in recordings]}
     (out_dir / "METHOD_SELECTION_PROVENANCE.json").write_text(json.dumps(manifest, indent=2))
@@ -700,7 +700,7 @@ def feature_config_holdout_benchmark(data_dir, out_dir, cfg=Config(), recordings
     (out_dir / "FEATURE_CONFIG_PROGRESS.json").write_text(json.dumps({"status": "COMPLETE",
         "completed": len(frame), "expected": len(recordings) * len(FEATURE_CONFIGS)},
         indent=2), encoding="utf-8")
-    # Remove only explicitly named ephemeral in-progress file after final verified CSV exists.
+    # Remove temporary progress file.
     (out_dir / "GMM_ICL_FEATURE_CONFIG_HOLDOUT_IN_PROGRESS.csv").unlink(missing_ok=True)
     return frame, bic
 
@@ -711,7 +711,7 @@ def _icl_training_fit(X_train, cfg, seed):
     for k in range(1, min(cfg.max_k, len(X_train) // 20) + 1):
         fit = _gmm(X_train, k, seed, n_init=2)
         tau = fit.predict_proba(X_train)
-        entropy = -float(np.sum(tau * np.log(np.clip(tau, 1e-12, 1.))))
+        entropy = -float(np.sum(tau * np.log(np.clip(tau, 1e-12, 1.0))))
         icl = float(fit.bic(X_train)) + 2 * entropy
         candidates.append((icl, k, fit))
     if not candidates:
@@ -749,9 +749,9 @@ def _holdout_event_scores(peaks, pred_labels, reference_times, reference_classes
         fp, fn = n_pred - tp, n_truth - tp
         if tp > min(n_truth, n_pred) or fp < 0 or fn < 0:
             raise AssertionError("Invalid event-level TP/FP/FN accounting")
-        precision = tp / n_pred if n_pred else 0.
-        recall = tp / n_truth if n_truth else 0.
-        f1 = 2 * tp / (2 * tp + fp + fn) if 2 * tp + fp + fn else 0.
+        precision = tp / n_pred if n_pred else 0.0
+        recall = tp / n_truth if n_truth else 0.0
+        f1 = 2 * tp / (2 * tp + fp + fn) if 2 * tp + fp + fn else 0.0
         result.append({"dataset": dataset, "branch": branch, "task": task,
                            "tp": tp, "fp": fp, "fn": fn, "n_predictions": n_pred,
                            "n_reference": n_truth, "precision": precision,
@@ -834,9 +834,9 @@ def two_tier_chronological_benchmark(data_dir, output_dir, cfg,
     for (branch, task), subset in detail.groupby(["branch", "task"], sort=True):
         tp, fp, fn = (int(subset[c].sum()) for c in ("tp", "fp", "fn"))
         summ.append({"branch": branch, "task": task, "tp": tp, "fp": fp, "fn": fn,
-                         "precision": (tp / (tp + fp) if tp + fp else 0.),
-                         "recall": (tp / (tp + fn) if tp + fn else 0.),
-                         "f1": (2 * tp / (2 * tp + fp + fn) if 2 * tp + fp + fn else 0.),
+                         "precision": (tp / (tp + fp) if tp + fp else 0.0),
+                         "recall": (tp / (tp + fn) if tp + fn else 0.0),
+                         "f1": (2 * tp / (2 * tp + fp + fn) if 2 * tp + fp + fn else 0.0),
                          "n_recordings": len(subset)})
     summary = pd.DataFrame(summ)
     detail.to_csv(output_dir / "END_TO_END_HELDOUT_BY_RECORDING.csv", index=False)
@@ -850,8 +850,7 @@ def two_tier_chronological_benchmark(data_dir, output_dir, cfg,
        "model_selection": "ICL on chronological training waveforms only; no reference labels",
        "heldout": "final 30% of recording by time, plus 36-sample boundary guard",
        "event_matching": "one-to-one onset-to-peak using predeclared 12-36 sample window",
-       "auxiliary_assumption": "extra low-amplitude candidates are unresolved/code-0 proxies; not identified as a neuron",
-       "scientific_status": "exploratory analysis on previously inspected 5 simulations; no independent biological validation",
+       "auxiliary_candidates": "Additional low-amplitude detections assigned to code 0 for scoring; unresolved sources.",
        "recordings": provenance}), indent=2), encoding="utf-8")
     plot_event_scores(detail, output_dir, recordings)
     return detail, summary
@@ -888,7 +887,7 @@ def run_feature_heldout(data_dir, output_dir, cfg=Config(), ks=(2, 3, 4), record
         rec = read_mat(Path(data_dir) / f"simulation_{i}.mat", cfg)
         det = detect(rec, cfg)
         matched_ix, ref_ix = match_onsets_to_peaks(det["peaks"], rec["ref"], cfg)
-        split = int(.70 * len(det["peaks"]))
+        split = int(0.7 * len(det["peaks"]))
         later = matched_ix >= split
         test_idx = matched_ix[later] - split
         labels = rec["cls"][ref_ix[later]]
@@ -1003,7 +1002,7 @@ def run_detection_gate_audit(data_dir, output_dir, cfg, recordings=(1, 2, 3, 4, 
                         "selected_clusters": len(set(labs) - {-1}),
                         "noise_fraction": float(np.mean(labs == -1)),
                         "k_cap_hit": bool(meta.get("k_cap_hit", False)), **scored})
-        print(f"{rec["name"]}: amplitude gate audit finished", flush=True)
+        print(f"{rec['name']}: amplitude gate audit finished", flush=True)
 
     df = pd.DataFrame(rows)
     amp = pd.DataFrame(amplitudes)
@@ -1017,7 +1016,7 @@ def run_detection_gate_audit(data_dir, output_dir, cfg, recordings=(1, 2, 3, 4, 
 
 
 def run_identifiability_audit(data_dir, output_dir, cfg=Config(), method_comparison=None,
-    same_k_frame=None, recordings=(1, 2, 3, 4, 5)):
+    recordings=(1, 2, 3, 4, 5)):
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     rows = []
@@ -1028,7 +1027,7 @@ def run_identifiability_audit(data_dir, output_dir, cfg=Config(), method_compari
         pi, ti = match_onsets_to_peaks(det["peaks"], rec["ref"], cfg)
         stats = detection_summary(det["peaks"], rec["ref"], rec["cls"], pi, ti)
         if len(pi) < 100:
-            raise RuntimeError(f"{rec["name"]}: fewer than 100 annotated event matches; check timing.")
+            raise RuntimeError(f"{rec['name']}: fewer than 100 annotated event matches; check timing.")
         reference = rec["cls"][ti]
         features_in = det["waves"][pi].astype(np.float64)
         # Retain event order in the chronological split.
@@ -1039,7 +1038,7 @@ def run_identifiability_audit(data_dir, output_dir, cfg=Config(), method_compari
         y_train = reference[:cut]
         y_test = reference[cut:]
         if len(np.unique(y_train)) != 3 or len(np.unique(y_test)) != 3:
-            raise RuntimeError(f"{rec["name"]}: missing reference class in time split")
+            raise RuntimeError(f"{rec['name']}: missing reference class in time split")
         # Ridge-regularized multinomial logistic regression.
         clf = make_pipeline(StandardScaler(), LogisticRegression(C=1.0,
             class_weight="balanced", max_iter=1000))
@@ -1168,12 +1167,12 @@ def run_full_validation_one(index, data_dir, output_dir, cfg):
     if fingerprint.exists():
         old = json.loads(fingerprint.read_text())
         if old.get("sha256") != stamp_hash:
-            raise RuntimeError(f"{name}: checkpoint provenance mismatch; use a fresh output directory, never mix configurations")
+            raise RuntimeError(f"{name}: checkpoint configuration mismatch; choose a separate output directory")
     else:
         fingerprint.write_text(json.dumps({"sha256": stamp_hash, "input": stamp}, indent=2))
     start = time.monotonic()
     print(f"=== {name}: full validation, original parameters, 10 seeds ===", flush=True)
-    # Ten-seed results are saved *per method*: a disconnected cell does not lose completed methods.
+    # Save ten-seed results after each method.
     seed_path = folder / "seed_stability.csv"
     prev = pd.read_csv(seed_path).to_dict("records") if seed_path.exists() else []
     if len(prev) != len({r["method"] for r in prev}):
@@ -1200,21 +1199,21 @@ def run_full_validation_one(index, data_dir, output_dir, cfg):
             row = {"dataset": name, "method": method, "n_seeds": len(labs),
                 "k_min": min(counts), "k_max": max(counts),
                 "k_values": ",".join(map(str, counts)),
-                "mean_pairwise_to_first_ARI": float(np.mean(agreement)) if agreement else 1.,
-                "min_pairwise_to_first_ARI": float(np.min(agreement)) if agreement else 1.,
+                "mean_pairwise_to_first_ARI": float(np.mean(agreement)) if agreement else 1.0,
+                "min_pairwise_to_first_ARI": float(np.min(agreement)) if agreement else 1.0,
                 "mean_fit_s": float(np.mean(runtimes))}
             prev = [r for r in prev if r["method"] != method] + [row]
             _atomic_dataframe_write(pd.DataFrame(prev).set_index("method").reindex(METHODS).dropna(how="all").reset_index(), seed_path)
             print(f" 10-seed stability: {len(prev)}/{len(METHODS)} methods complete - {method}", flush=True)
         del rec, det, X
-    # Original routines, identical grids/parameters. Each stage gets its own atomic checkpoint.
+    # Save each stage to its own checkpoint.
     remaining = [
-        ("parameter_sensitivity.csv", lambda:sensitivity_session(p, cfg, methods=METHODS)),
-        ("method_parameter_sensitivity.csv", lambda:method_specific_sensitivity_session(p,
+        ("parameter_sensitivity.csv", lambda: sensitivity_session(p, cfg, methods=METHODS)),
+        ("method_parameter_sensitivity.csv", lambda: method_specific_sensitivity_session(p,
             cfg)),
-        ("onset_alignment_sensitivity.csv", lambda:alignment_sensitivity_session(p, cfg)),
-        ("polarity_sensitivity.csv", lambda:polarity_sensitivity_session(p, cfg)),
-        ("reference_label_permutation_control.csv", lambda:null_shuffle_session(p, cfg)),
+        ("onset_alignment_sensitivity.csv", lambda: alignment_sensitivity_session(p, cfg)),
+        ("polarity_sensitivity.csv", lambda: polarity_sensitivity_session(p, cfg)),
+        ("reference_label_permutation_control.csv", lambda: null_shuffle_session(p, cfg)),
     ]
     for filename, fn in remaining:
         if _complete_stage_csv(folder, filename, table_spec[filename], name):
@@ -1230,7 +1229,7 @@ def run_full_validation_one(index, data_dir, output_dir, cfg):
     (folder / "COMPLETE.json").write_text(json.dumps({"status": "COMPLETE", "dataset": name,
             "fingerprint": stamp_hash, "stages": table_spec,
             "elapsed_s_this_call": round(time.monotonic() - start, 2)}, indent=2))
-    print(f"{name}: 10 seeds × 9 methods + all five sensitivity/null stages VERIFIED "
+    print(f"{name}: 10 seeds × 9 methods + all five sensitivity and permutation stages completed "
           f"({time.monotonic()-start:.1f} seconds).", flush=True)
 
 
@@ -1253,7 +1252,7 @@ def finalize_full_validation(output_dir, cfg, recordings, comparison):
         assert len(combined) == n_per * len(recordings)
         _atomic_dataframe_write(combined, output_dir / filename)
         all_frames[filename] = combined
-        print(f" VERIFIED {filename}: {len(combined)} rows", flush=True)
+        print(f" Checked {filename}: {len(combined)} rows", flush=True)
     for i in recordings:
         plot_sensitivity_summary(output_dir, f"simulation_{i}")
     flags = cross_method_audit(comparison, all_frames["seed_stability.csv"])

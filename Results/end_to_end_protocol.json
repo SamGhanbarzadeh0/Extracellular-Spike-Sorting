@@ -8,8 +8,6 @@
   "model_selection": "ICL on chronological training waveforms only; no reference labels",
   "heldout": "final 30% of recording by time, plus 36-sample boundary guard",
   "event_matching": "one-to-one onset-to-peak using predeclared 12-36 sample window",
-  "auxiliary_assumption": "extra low-amplitude candidates are unresolved/code-0 proxies; not identified as a neuron",
-  "scientific_status": "exploratory analysis on previously inspected 5 simulations; no independent biological validation",
   "recordings": [
     {
       "dataset": "simulation_1",
@@ -161,5 +159,6 @@
       ],
       "sha256": "c004968e4278dc821f7b5079088145ceba3637ab7eb573269a37a287ad5e023e"
     }
-  ]
+  ],
+  "auxiliary_candidates": "Additional low-amplitude detections assigned to code 0 for scoring; unresolved sources."
 }

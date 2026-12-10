@@ -1,8 +1,6 @@
 """Diagnostic and comparison figures for the spike-sorting benchmark."""
 from pathlib import Path
 
-import matplotlib
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -22,7 +20,7 @@ def _plot_comparison(path, X, labelmap, seed=2019):
         if len(ix) > 1800:
             ix = np.sort(rng.choice(ix, 1800, replace=False))
         vals = labels[ix]
-        ax.scatter(X[ix, 0], X[ix, 1], c=vals, s=3, cmap="tab10", alpha=.6, rasterized=True)
+        ax.scatter(X[ix, 0], X[ix, 1], c=vals, s=3, cmap="tab10", alpha=0.6, rasterized=True)
         ax.set_title(f"{name} | k={len(set(labels)-{-1})} | noise={np.mean(labels<0):.1%}",
             fontsize=11)
         ax.set_xlabel("Feature 1")
@@ -31,17 +29,12 @@ def _plot_comparison(path, X, labelmap, seed=2019):
     plt.close(fig)
 
 
-def _plotting_context():
-    return plt
-
-
 def _cluster_palette(X, labels):
     """Order display colors by mean PC1; cluster assignments are unchanged."""
-    plt = _plotting_context()
     cols = list(plt.get_cmap("tab10").colors)
     ids = sorted([int(j) for j in np.unique(labels) if j >= 0],
-               key=lambda j:float(np.mean(X[labels == j, 0])))
-    return {j: cols[r % len(cols)] for r, j in enumerate(ids)} | {-1: (.50, .51, .53)}
+               key=lambda j: float(np.mean(X[labels == j, 0])))
+    return {j: cols[r % len(cols)] for r, j in enumerate(ids)} | {-1: (0.5, 0.51, 0.53)}
 
 
 def _waveform_axis_ms(cfg, fs):
@@ -50,14 +43,13 @@ def _waveform_axis_ms(cfg, fs):
 
 def plot_signal_processing(rec, det, cfg, filepath):
     """Plot filtering, threshold crossings, and detected waveforms on the sampling-time axis."""
-    plt = _plotting_context()
     sos = butter(cfg.filter_order, [cfg.low_hz, cfg.high_hz], btype="bandpass", fs=rec["fs"],
         output="sos")
     filtered = sosfiltfilt(sos, rec["x"])
     peaks = det["peaks"]
     candidate = peaks[peaks > int(10 * rec["fs"])]
-    anchor = int(candidate[0]) if len(candidate) else (int(peaks[0]) if len(peaks) else int(.5 * len(filtered)))
-    half = int(.125 * rec["fs"])
+    anchor = int(candidate[0]) if len(candidate) else (int(peaks[0]) if len(peaks) else int(0.5 * len(filtered)))
+    half = int(0.125 * rec["fs"])
     lo = max(0, anchor - half)
     hi = min(len(filtered), anchor + half)
     x = (np.arange(lo, hi) - lo) * 1000 / rec["fs"]
@@ -65,10 +57,10 @@ def plot_signal_processing(rec, det, cfg, filepath):
     px = (peaks[sel] - lo) * 1000 / rec["fs"]
     py = filtered[peaks[sel]]
     fig, axes = plt.subplots(3, 1, figsize=(13, 9), layout="constrained")
-    axes[0].plot(x, rec["x"][lo:hi], color="#4a5568", lw=.8)
+    axes[0].plot(x, rec["x"][lo:hi], color="#4a5568", lw=0.8)
     axes[0].set_title("A. Raw recording")
     axes[0].set_ylabel("Amplitude (source units)")
-    axes[1].plot(x, filtered[lo:hi], color="#245b93", lw=.8)
+    axes[1].plot(x, filtered[lo:hi], color="#245b93", lw=0.8)
     if cfg.polarity == "positive":
         thrs = [det["threshold"]]
     elif cfg.polarity == "negative":
@@ -77,9 +69,9 @@ def plot_signal_processing(rec, det, cfg, filepath):
         thrs = [-det["threshold"], det["threshold"]]
     for v in thrs:
         axes[1].axhline(v, color="#cb553b", ls="--", lw=1)
-    axes[1].set_title(f"B. Zero-phase {cfg.low_hz:.0f}-{cfg.high_hz:.0f} Hz filtered · robust sigma={det["sigma"]:.2f}")
+    axes[1].set_title(f"B. Zero-phase {cfg.low_hz:.0f}-{cfg.high_hz:.0f} Hz filtered | robust sigma={det['sigma']:.2f}")
     axes[1].set_ylabel("Amplitude (source units)")
-    axes[2].plot(x, filtered[lo:hi], color="#245b93", lw=.75)
+    axes[2].plot(x, filtered[lo:hi], color="#245b93", lw=0.75)
     axes[2].scatter(px, py, c="#cf3b2d", s=31, marker="v", zorder=5,
         label=f"Detected peaks in window: {len(px)}")
     axes[2].legend(loc="upper right")
@@ -87,9 +79,9 @@ def plot_signal_processing(rec, det, cfg, filepath):
     axes[2].set_xlabel("Time within displayed window (ms)")
     axes[2].set_ylabel("Amplitude (source units)")
     for a in axes:
-        a.grid(alpha=.18)
+        a.grid(alpha=0.18)
         a.spines[["top", "right"]].set_visible(False)
-    fig.suptitle(f"{rec["name"]} | spike detection and preprocessing", fontsize=16,
+    fig.suptitle(f"{rec['name']} | spike detection and preprocessing", fontsize=16,
         weight="bold")
     fig.savefig(filepath, dpi=150)
     plt.close(fig)
@@ -98,12 +90,11 @@ def plot_signal_processing(rec, det, cfg, filepath):
 
 def plot_pca_and_reference(rec, det, X, pi, ti, cfg, filepath):
     """Display the PCA embedding and the reference annotations."""
-    plt = _plotting_context()
     pca = PCA(n_components=min(8, det["waves"].shape[1], len(X) - 1),
         svd_solver="full").fit(det["waves"])
     expl = pca.explained_variance_ratio_ * 100
     fig, ax = plt.subplots(2, 2, figsize=(14, 10), layout="constrained")
-    ax[0, 0].bar(np.arange(1, len(expl) + 1), expl, color="#4273a6", alpha=.8)
+    ax[0, 0].bar(np.arange(1, len(expl) + 1), expl, color="#4273a6", alpha=0.8)
     ax[0, 0].plot(np.arange(1, len(expl) + 1), np.cumsum(expl), color="#cb553b", marker="o",
         label="Cumulative %")
     ax[0, 0].set_xlabel("Principal component")
@@ -112,19 +103,19 @@ def plot_pca_and_reference(rec, det, X, pi, ti, cfg, filepath):
     ax[0, 0].legend()
     rng = np.random.default_rng(2019)
     sel = np.arange(len(X)) if len(X) < 2200 else rng.choice(len(X), 2200, replace=False)
-    ax[0, 1].scatter(X[sel, 0], X[sel, 1], s=5, alpha=.45, color="#41688b")
+    ax[0, 1].scatter(X[sel, 0], X[sel, 1], s=5, alpha=0.45, color="#41688b")
     ax[0, 1].set_title("B. Waveform features")
     ax[0, 1].set_xlabel("Feature 1 (relative-scaled)")
     ax[0, 1].set_ylabel("Feature 2 (relative-scaled)")
     cls = rec["cls"][ti] if len(ti) else np.array([], dtype=int)
-    vals = {0: ("#74777b", "Code 0; meaning unverified"), 1: ("#1677b8", "Code 1"),
+    vals = {0: ("#74777b", "Code 0"), 1: ("#1677b8", "Code 1"),
         2: ("#d17a18", "Code 2")}
-    ax[1, 0].scatter(X[sel, 0], X[sel, 1], s=3, alpha=.18, color="#b1b1b1",
+    ax[1, 0].scatter(X[sel, 0], X[sel, 1], s=3, alpha=0.18, color="#b1b1b1",
         label="All detected")
     for k, (color, name) in vals.items():
         idx = pi[cls == k]
         if len(idx):
-            ax[1, 0].scatter(X[idx, 0], X[idx, 1], s=9, alpha=.5, color=color,
+            ax[1, 0].scatter(X[idx, 0], X[idx, 1], s=9, alpha=0.5, color=color,
                 label=f"{name} (n={len(idx)})")
     ax[1, 0].legend(fontsize=8)
     ax[1, 0].set_title("C. Reference annotations")
@@ -136,7 +127,7 @@ def plot_pca_and_reference(rec, det, X, pi, ti, cfg, filepath):
         idx = pi[cls == k]
         if len(idx):
             sample = rng.choice(idx, min(40, len(idx)), replace=False)
-            ax[1, 1].plot(t, det["waves"][sample].T, color=color, alpha=.07, lw=.65)
+            ax[1, 1].plot(t, det["waves"][sample].T, color=color, alpha=0.07, lw=0.65)
             ax[1, 1].plot(t, np.median(det["waves"][idx], axis=0), color=color, lw=2.4,
                 label=f"Code {k} (n={len(idx)})")
     ax[1, 1].set_title("D. Matched waveforms")
@@ -144,9 +135,9 @@ def plot_pca_and_reference(rec, det, X, pi, ti, cfg, filepath):
     ax[1, 1].set_ylabel("Amplitude (source units)")
     ax[1, 1].legend(fontsize=8)
     for a in ax.flat:
-        a.grid(alpha=.15)
+        a.grid(alpha=0.15)
         a.spines[["top", "right"]].set_visible(False)
-    fig.suptitle(f"{rec["name"]} | PCA spectrum, active features and annotation (descriptive)",
+    fig.suptitle(f"{rec['name']} | PCA spectrum, active features and annotation",
         fontsize=16, weight="bold")
     fig.savefig(filepath, dpi=150)
     plt.close(fig)
@@ -184,7 +175,7 @@ def _draw_objective(ax, method, meta):
         if rows:
             ax.plot([r["k"] for r in rows], [min(r["ks_p_values"]) for r in rows],
                 color="#a05b8f", marker="o")
-            ax.axhline(meta.get("alpha_per_projection", .01 / len(rows[0]["ks_p_values"])),
+            ax.axhline(meta.get("alpha_per_projection", 0.01 / len(rows[0]["ks_p_values"])),
                 color="#c66a43", ls="--", label="Bonferroni cutoff")
             ax.set_ylabel("Smallest projected-KS p-value")
             ax.set_xlabel("Candidate K")
@@ -195,25 +186,24 @@ def _draw_objective(ax, method, meta):
         ax.set_xlabel("Iteration")
         ax.set_ylabel("SSE + lambda*K")
     elif method == "K-means":
-        ax.text(.05, .76, f"Lloyd iterations: {meta.get("n_iter","?")}",
+        ax.text(0.05, 0.76, f"Lloyd iterations: {meta.get('n_iter', '?')}",
             transform=ax.transAxes)
-        ax.text(.05, .53, f"Final inertia: {meta.get("inertia",np.nan):.2f}",
+        ax.text(0.05, 0.53, f"Final inertia: {meta.get('inertia', np.nan):.2f}",
             transform=ax.transAxes)
-        ax.text(.05, .17, "Per-iteration inertia was not logged.", transform=ax.transAxes,
+        ax.text(0.05, 0.17, "Per-iteration inertia was not logged.", transform=ax.transAxes,
             fontsize=8)
     elif method == "HDBSCAN":
-        ax.text(.05, .69, "Density hierarchy has no", transform=ax.transAxes)
-        ax.text(.05, .50, "Lloyd-style loss history.", transform=ax.transAxes)
-        ax.text(.05, .2, f"Unassigned: {meta.get("unassigned_fraction",0):.1%}",
+        ax.text(0.05, 0.69, "Density hierarchy has no", transform=ax.transAxes)
+        ax.text(0.05, 0.5, "Lloyd-style loss history.", transform=ax.transAxes)
+        ax.text(0.05, 0.2, f"Unassigned: {meta.get('unassigned_fraction', 0):.1%}",
             transform=ax.transAxes)
     else:
-        ax.text(.05, .5, "No objective trace available", transform=ax.transAxes)
-    ax.grid(alpha=.15)
+        ax.text(0.05, 0.5, "No objective trace available", transform=ax.transAxes)
+    ax.grid(alpha=0.15)
 
 
 def plot_method_waveforms(rec, det, X, labels, method, meta, cfg, filepath):
     """Plot feature assignments, waveform groups, and fit diagnostics."""
-    plt = _plotting_context()
     rng = np.random.default_rng(2019)
     colors = _cluster_palette(X, labels)
     labels = np.asarray(labels, dtype=int)
@@ -231,11 +221,11 @@ def plot_method_waveforms(rec, det, X, labels, method, meta, cfg, filepath):
         ix = np.flatnonzero(labels == k)
         if len(ix):
             s = rng.choice(ix, min(400, len(ix)), replace=False)
-            ax.scatter(X[s, 0], X[s, 1], s=6, alpha=.40, c=[colors[k]],
+            ax.scatter(X[s, 0], X[s, 1], s=6, alpha=0.4, c=[colors[k]],
                 label=f"C{k}: {len(ix)}")
             if k >= 0:
                 cen = X[ix].mean(axis=0)
-                ax.plot(cen[0], cen[1], marker="X", ms=9, mec="black", mew=.6, color=colors[k])
+                ax.plot(cen[0], cen[1], marker="X", ms=9, mec="black", mew=0.6, color=colors[k])
     ax.set_title("A. Active feature space and centroids")
     ax.set_xlabel("Feature 1")
     ax.set_ylabel("Feature 2")
@@ -245,7 +235,7 @@ def plot_method_waveforms(rec, det, X, labels, method, meta, cfg, filepath):
         ix = np.flatnonzero(labels == k)
         if len(ix):
             sel = rng.choice(ix, min(30, len(ix)), replace=False)
-            ax.plot(times, waves[sel].T, color=colors[k], lw=.6, alpha=.10)
+            ax.plot(times, waves[sel].T, color=colors[k], lw=0.6, alpha=0.1)
             ax.plot(times, np.median(waves[ix], axis=0), lw=1.9, color=colors[k],
                 label=f"C{k} ({len(ix)})")
     ax.set_title("B. All waveform groups: sample traces and median")
@@ -259,28 +249,27 @@ def plot_method_waveforms(rec, det, X, labels, method, meta, cfg, filepath):
         a.axis("on")
         ix = np.flatnonzero(labels == k)
         s = rng.choice(ix, min(50, len(ix)), replace=False)
-        a.plot(times, waves[s].T, color=colors[k], alpha=.10, lw=.7)
+        a.plot(times, waves[s].T, color=colors[k], alpha=0.1, lw=0.7)
         mid = np.median(waves[ix], axis=0)
         low, high = np.percentile(waves[ix], [10, 90], axis=0)
-        a.fill_between(times, low, high, color=colors[k], alpha=.22)
+        a.fill_between(times, low, high, color=colors[k], alpha=0.22)
         a.plot(times, mid, color=colors[k], lw=2.0)
-        a.axvline(0, color="#555", alpha=.2, lw=.8, ls="--")
-        a.set_title(("Unassigned/noise" if k == -1 else f"Cluster {k}") + f" · n={len(ix)}",
+        a.axvline(0, color="#555", alpha=0.2, lw=0.8, ls="--")
+        a.set_title(("Unassigned/noise" if k == -1 else f"Cluster {k}") + f" | n={len(ix)}",
             fontsize=10)
         a.set_xlabel("Time (ms)", fontsize=8)
         a.set_ylabel("Amplitude (source units)", fontsize=8)
         a.tick_params(labelsize=8)
-        a.grid(alpha=.1)
+        a.grid(alpha=0.1)
     for a in axs.flat:
         a.spines[["top", "right"]].set_visible(False)
-    fig.suptitle(f"{rec["name"]} · {method} | K={len(clusters)}, noise={np.mean(labels<0):.1%} | waveform groups", fontsize=14, weight="bold")
+    fig.suptitle(f"{rec['name']} | {method} | K={len(clusters)}, noise={np.mean(labels<0):.1%} | waveform groups", fontsize=14, weight="bold")
     fig.savefig(filepath, dpi=140)
     plt.close(fig)
 
 
 def plot_reference_contingencies(rec, labelmap, pi, ti, filepath):
     """Cross-tabulate reference annotation codes and inferred cluster IDs."""
-    plt = _plotting_context()
     fig, axes = plt.subplots(3, 3, figsize=(15, 12), layout="constrained")
     refs = rec["cls"][ti]
     src = sorted(np.unique(rec["cls"]))
@@ -288,7 +277,7 @@ def plot_reference_contingencies(rec, labelmap, pi, ti, filepath):
         matched = np.asarray(labs)[pi]
         cats = sorted(set(int(v) for v in matched))
         if not cats:
-            ax.text(.3, .5, "No assignments", transform=ax.transAxes)
+            ax.text(0.3, 0.5, "No assignments", transform=ax.transAxes)
             continue
         a = np.array([[int(np.sum((refs == r) & (matched == c))) for c in cats] for r in src],
             dtype=float)
@@ -302,14 +291,13 @@ def plot_reference_contingencies(rec, labelmap, pi, ti, filepath):
         if a.shape[1] <= 8:
             for (rr, cc), value in np.ndenumerate(a):
                 ax.text(cc, rr, f"{value:.2f}", ha="center", va="center",
-                    color="white" if value > .55 else "black", fontsize=7)
-    fig.suptitle(f"{rec["name"]} | row-normalized post-hoc contingency (reference code 0 unverified)", fontsize=15, weight="bold")
+                    color="white" if value > 0.55 else "black", fontsize=7)
+    fig.suptitle(f"{rec['name']} | row-normalized post-hoc contingency", fontsize=15, weight="bold")
     fig.savefig(filepath, dpi=145)
     plt.close(fig)
 
 
 def plot_session_summary(rec, rows, filepath):
-    plt = _plotting_context()
     d = pd.DataFrame(rows)
     fig, axs = plt.subplots(2, 2, figsize=(14, 9), layout="constrained")
     names = d.method.tolist()
@@ -318,7 +306,7 @@ def plot_session_summary(rec, rows, filepath):
     axs[0, 0].set_title("A. Output cluster count")
     axs[0, 0].set_ylabel("Number of non-noise clusters")
     axs[0, 1].bar(x, d.ari_nonzero_matched, color="#b66b40")
-    axs[0, 1].set_ylim(-.25, 1.05)
+    axs[0, 1].set_ylim(-0.25, 1.05)
     axs[0, 1].set_title("B. ARI of matched nonzero codes (post hoc)")
     axs[0, 1].set_ylabel("Adjusted Rand index")
     axs[1, 0].bar(x, d.noise_frac, color="#9476a8")
@@ -329,15 +317,14 @@ def plot_session_summary(rec, rows, filepath):
     axs[1, 1].set_ylabel("Within-cluster short-ISI fraction")
     for a in axs.flat:
         a.set_xticks(x, names, rotation=35, ha="right", fontsize=8)
-        a.grid(axis="y", alpha=.15)
+        a.grid(axis="y", alpha=0.15)
         a.spines[["top", "right"]].set_visible(False)
-    fig.suptitle(f"{rec["name"]} | Method-level diagnostics", fontsize=14, weight="bold")
+    fig.suptitle(f"{rec['name']} | Method-level diagnostics", fontsize=14, weight="bold")
     fig.savefig(filepath, dpi=145)
     plt.close(fig)
 
 
 def plot_sensitivity_summary(out, recname):
-    plt = _plotting_context()
     p = Path(out) / "parameter_sensitivity.csv"
     if not p.exists():
         return
@@ -357,9 +344,9 @@ def plot_sensitivity_summary(out, recname):
     axs[1].set_xlabel("Number of PCA components")
     for a in axs:
         a.set_ylabel("Matched nonzero annotation ARI")
-        a.set_ylim(-.2, 1.05)
-        a.grid(alpha=.15)
-    axs[1].legend(loc="center left", bbox_to_anchor=(1.01, .5), fontsize=8)
+        a.set_ylim(-0.2, 1.05)
+        a.grid(alpha=0.15)
+    axs[1].legend(loc="center left", bbox_to_anchor=(1.01, 0.5), fontsize=8)
     axs[0].set_title("A. Detection threshold sensitivity")
     axs[1].set_title("B. PCA dimensionality sensitivity")
     fig.suptitle(f"{recname} | parameter sensitivity", fontsize=14, weight="bold")
@@ -372,24 +359,24 @@ def plot_feature_configurations(frame, bic, out_dir, k_max, feature_configs):
     colors = plt.rcParams["axes.prop_cycle"].by_key()["color"]
     ds = list(frame.dataset.drop_duplicates())
     x = np.arange(len(ds))
-    width = .25
+    width = 0.25
     for j, (name, _, _) in enumerate(feature_configs):
         vals = frame[frame.configuration == name].set_index("dataset").reindex(ds)
         axes[0].bar(x + (j - 1) * width, vals.ARI_nonzero_heldout, width, label=name,
             color=colors[j])
         axes[1].plot(x, vals.K_selected, marker="o", label=name, color=colors[j])
     axes[0].set_xticks(x, ds, rotation=20)
-    axes[0].set_ylim(-.12, 1.04)
+    axes[0].set_ylim(-0.12, 1.04)
     axes[0].set_ylabel("Held-out ARI (matched codes 1 & 2)")
     axes[0].set_title("ARI on matched events")
     axes[1].set_xticks(x, ds, rotation=20)
     axes[1].set_ylabel("K selected from training ICL")
     axes[1].set_yticks(range(1, k_max + 1))
-    axes[1].set_ylim(.5, k_max + .5)
+    axes[1].set_ylim(0.5, k_max + 0.5)
     axes[1].set_title("Model-order stability across feature representations")
     axes[0].legend(fontsize=8, loc="upper right")
     for ax in axes:
-        ax.grid(axis="y", alpha=.15)
+        ax.grid(axis="y", alpha=0.15)
     fig.suptitle("Wavelet representations - chronological 70/30 split", fontsize=13)
     fig.savefig(out_dir / "THREE_FEATURE_CONFIG_COMPARISON.png", dpi=175)
     plt.close(fig)
@@ -408,7 +395,7 @@ def plot_feature_configurations(frame, bic, out_dir, k_max, feature_configs):
         axs[di].set_title(ds_name.replace("_", " ").title())
         axs[di].set_xlabel("Number of Gaussian components (K)")
         axs[di].set_xticks(range(1, k_max + 1))
-        axs[di].grid(alpha=.14)
+        axs[di].grid(alpha=0.14)
     axs[0].set_ylabel("log10(1 + ΔICL) within configuration")
     axs[-1].legend(loc="upper right", fontsize=7)
     fig_b.suptitle("Relative ICL across mixture sizes")
@@ -427,18 +414,18 @@ def plot_event_scores(detail, output_dir, recordings):
         a = tab[tab.branch == "primary_4sigma"].set_index("dataset").reindex([f"simulation_{i}" for i in recordings])["f1"].to_numpy()
         b = tab[tab.branch.str.startswith("two_tier")].set_index("dataset").reindex([f"simulation_{i}" for i in recordings])["f1"].to_numpy()
         xx = np.arange(len(sims))
-        ax.bar(xx - .18, a, .34, label="4 sigma / single units")
-        ax.bar(xx + .18, b, .34, label="4 sigma + 3.5-4 unresolved")
+        ax.bar(xx - 0.18, a, 0.34, label="4 sigma / single units")
+        ax.bar(xx + 0.18, b, 0.34, label="4 sigma + 3.5-4 unresolved")
         ax.set_xticks(xx, sims)
         ax.set_ylim(0, 1.02)
-        ax.grid(axis="y", alpha=.24)
+        ax.grid(axis="y", alpha=0.24)
         ax.set_title(title)
         ax.set_ylabel("Held-out event-level F1")
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.96), ncol=2,
         fontsize=9)
     fig.suptitle("End-to-end F1 on the chronological holdout", y=1.06)
-    fig.tight_layout(rect=(0, 0, 1, .88))
+    fig.tight_layout(rect=(0, 0, 1, 0.88))
     fig.savefig(output_dir / "END_TO_END_TWO_TIER_COMPARISON.png", dpi=160,
         bbox_inches="tight")
     plt.close(fig)
@@ -452,7 +439,7 @@ def plot_feature_ablation(frame, root):
         ax.set_title(col.replace("_", " "))
         ax.set_ylabel("Matched-event ARI")
         ax.tick_params(axis="x", rotation=25)
-        ax.grid(alpha=.2)
+        ax.grid(alpha=0.2)
     axs[0].legend()
     fig.suptitle("PCA and wavelet features - chronological holdout", weight="bold")
     fig.savefig(root / "feature_extraction_heldout_ablation.png", dpi=160)
@@ -477,7 +464,7 @@ def plot_threshold_comparison(df, amp, out, recordings):
         ax2.set_ylabel("Total detected peaks")
         for a in axes:
             a.set_xlabel("Detection threshold (robust σ)")
-            a.grid(alpha=.2)
+            a.grid(alpha=0.2)
             a.axvline(4.0, color="0.6", ls=":")
             a.axvline(5.5, color="0.6", ls="--")
         axes[0].set_title("Clustering agreement by threshold")
@@ -500,7 +487,7 @@ def plot_threshold_comparison(df, amp, out, recordings):
     ax.set_ylabel("Median matched peak / noise MAD σ")
     ax.set_title("Matched-event amplitude by reference code")
     ax.legend()
-    ax.grid(alpha=.2)
+    ax.grid(alpha=0.2)
     fig.savefig(out / "reference_class_amplitude_audit.png", dpi=160)
     plt.close(fig)
 
@@ -509,16 +496,16 @@ def plot_identifiability(table, output_dir):
     # Display the positive control and reference matching fractions.
     fig, ax = plt.subplots(figsize=(9, 4.5))
     t = np.arange(len(table))
-    ax.bar(t - .18, table.conditional_reference_balanced_accuracy, width=.36,
+    ax.bar(t - 0.18, table.conditional_reference_balanced_accuracy, width=0.36,
         label="Linear positive control: held-out balanced accuracy")
-    ax.bar(t + .18, table.annotated_event_recovery_fraction, width=.36,
+    ax.bar(t + 0.18, table.annotated_event_recovery_fraction, width=0.36,
         label="Annotation match fraction (all codes)")
     ax.set_xticks(t, table.dataset, rotation=25, ha="right")
     ax.set_ylim(0, 1.08)
     ax.set_ylabel("Fraction / score")
     ax.set_title("Linear separability and event recovery")
     ax.legend(fontsize=8, loc="lower left")
-    ax.grid(axis="y", alpha=.2)
+    ax.grid(axis="y", alpha=0.2)
     fig.tight_layout()
     fig.savefig(output_dir / "identifiability_audit.png", dpi=150)
     plt.close(fig)
@@ -535,8 +522,8 @@ def plot_pca_dimensions(df, out_dir, dims, cfg):
         ax.set_xlabel("Number of PCs (fixed K=3)")
         ax.set_ylabel("Adjusted Rand Index")
         ax.set_xticks(dims)
-        ax.set_ylim(-.1, 1.05)
-        ax.grid(alpha=.2)
+        ax.set_ylim(-0.1, 1.05)
+        ax.grid(alpha=0.2)
     axes[0].legend(fontsize=7)
     fig.savefig(out_dir / "pca_dimension_ablation.png", dpi=150)
     plt.close(fig)
