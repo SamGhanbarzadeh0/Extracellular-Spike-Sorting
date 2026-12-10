@@ -17,49 +17,49 @@ The original 2019 work was carried out at the Neural Engineering Laboratory, Ira
 | Held-out micro-F1, codes 0/1/2, 4-sigma detection | 0.7131 |
 | Held-out micro-F1, codes 0/1/2, two-tier detection | 0.7368 |
 
-The held-out event-level scores use the last 30% of each recording by time. GMM-ICL obtained an all-code ARI of 0.8995 in simulation 3, compared with perfect agreement on the matched events of simulations 1 and 2. The two-tier detector includes additional unresolved candidates between 3.5 and 4 sigma, increasing all-code recall at the cost of precision. The values in the table are from the reference run.
+The held-out event-level scores use the last 30% of each recording by time. GMM-ICL obtained an all-code ARI of 0.8995 in simulation 3, compared with perfect agreement on the matched events of simulations 1 and 2. The two-tier detector includes additional unresolved candidates between 3.5 and 4 sigma, increasing all-code recall at the cost of precision.
 
 ## Key figures
 
-![Figure 1: 01 preprocessing detection](Figures/simulation_3/01_preprocessing_detection.png)
+![Figure 1: Bandpass filtering and 4-sigma spike detection in simulation 3](Figures/simulation_3/01_preprocessing_detection.png)
 
 Raw voltage, the 300-3000 Hz bandpass-filtered signal, and positive peaks retained at the 4-sigma threshold in simulation 3.
 
-![Figure 2: 03 nine method comparison](Figures/simulation_3/03_nine_method_comparison.png)
+![Figure 2: Comparison of nine clustering methods in simulation 3](Figures/simulation_3/03_nine_method_comparison.png)
 
 For matched events with codes 1 and 2 in simulation 3, GMM-ICL and PG-means attain an ARI of 0.8715, compared with 0.3707 for K-means.
 
-![Figure 3: gmm icl waveforms](Figures/simulation_3/per_method/gmm_icl_waveforms.png)
+![Figure 3: GMM-ICL spike waveforms and model-order selection in simulation 3](Figures/simulation_3/per_method/gmm_icl_waveforms.png)
 
 GMM-ICL resolves three groups in simulation 3, with waveform medians, 10th-90th percentile envelopes, and the mixture-order diagnostic.
 
-![Figure 4: 04 reference contingency](Figures/simulation_3/04_reference_contingency.png)
+![Figure 4: Reference contingency matrices across nine methods in simulation 3](Figures/simulation_3/04_reference_contingency.png)
 
 The reference contingency matrices show the mixing of codes 1 and 2, the four-cluster X-means partition, and the unassigned HDBSCAN events in simulation 3.
 
-![Figure 5: END TO END TWO TIER COMPARISON](Figures/END_TO_END_TWO_TIER_COMPARISON.png)
+![Figure 5: Chronological 70/30 held-out event-level micro-F1 comparison](Figures/END_TO_END_TWO_TIER_COMPARISON.png)
 
 Across the last 30% of all five recordings, micro-F1 is 0.9738 for codes 1 and 2 and 0.7131 for all codes, rising to 0.7368 for all codes with two-tier detection.
 
-![Figure 6: THREE FEATURE CONFIG COMPARISON](Figures/feature_config_comparison/THREE_FEATURE_CONFIG_COMPARISON.png)
+![Figure 6: Comparison of three wavelet feature configurations across all five recordings](Figures/feature_config_comparison/THREE_FEATURE_CONFIG_COMPARISON.png)
 
-The db4-KS2-weighted-PCA5 representation selects three components by training ICL in all five recordings.
+Across all five recordings, db4-KS2-weighted-PCA5 selects K=3 by training ICL, whereas Haar-KS10 selects K=2 in simulations 3 and 5 and db4-KS10 in simulation 5.
 
-![Figure 7: TRAIN ONLY DELTA ICL CURVES](Figures/feature_config_comparison/TRAIN_ONLY_DELTA_ICL_CURVES.png)
+![Figure 7: Training-only delta ICL curves across candidate cluster counts](Figures/feature_config_comparison/TRAIN_ONLY_DELTA_ICL_CURVES.png)
 
 The training-only delta ICL curves locate the minimum at K=3 for the weighted db4-PCA representation in every recording.
 
-![Figure 8: reference class amplitude audit](Figures/reference_class_amplitude_audit.png)
+![Figure 8: Peak amplitude distributions by reference annotation code](Figures/reference_class_amplitude_audit.png)
 
 Matched code-0 peaks have a median amplitude near 4.95 noise standard deviations, close to the 4-sigma detection threshold.
 
-![Figure 9: identifiability audit](Figures/identifiability_audit.png)
+![Figure 9: Conditional linear separability versus total event recovery](Figures/identifiability_audit.png)
 
 Conditional balanced accuracy ranges from 0.9514 to 1.0000 despite recovering only 45.58-63.63% of all annotated events.
 
-![Figure 10: 16 threshold tradeoff](Figures/simulation_3/16_threshold_tradeoff.png)
+![Figure 10: Detection threshold trade-off between matched-event ARI and recovery in simulation 3](Figures/simulation_3/16_threshold_tradeoff.png)
 
-In simulation 3, raising the detection threshold can improve matched-event ARI while reducing reference-event recovery.
+In simulation 3, raising the detection threshold from 4 to 5 sigma increases matched-event ARI for K-means and GMM at K=3 while reducing reference-event recovery.
 
 See the [complete figure gallery](Figures/GALLERY.md) for all 87 figures across simulations 1 through 5.
 
@@ -95,7 +95,7 @@ The five source MAT files are maintained separately from Git. Their SHA-256 fing
 
 ## Limitations
 
-The biological identity of code 0, the original onset indexing and the sampling interval unit remain unresolved without the simulator documentation. Matched-event ARI omits missed detections, while event-level F1 counts them and uses training annotations only to map clusters to reference codes for evaluation. The chronological holdout uses recordings already examined during method and feature selection, so the split is an internal holdout. Several clustering implementations are adapted variants, and the soft-entropy ICL approximation should not be compared across differently scaled feature spaces. Refractory violations and event-level bootstrap intervals describe the fitted partitions but are descriptive measures; single-unit isolation and temporal dependence require additional evidence.
+The biological identity of code 0, the original onset indexing, and the sampling interval unit remain unresolved without the simulator documentation. Matched-event ARI omits missed detections, while event-level F1 counts them and uses training annotations only to map clusters to reference codes for evaluation. The chronological holdout uses recordings already examined during method and feature selection, so the split is an internal holdout. Several clustering implementations are adapted variants, and the soft-entropy ICL approximation should not be compared across differently scaled feature spaces. Refractory violations and event-level bootstrap intervals describe the fitted partitions but are descriptive measures; single-unit isolation and temporal dependence require additional evidence.
 
 ## References
 
