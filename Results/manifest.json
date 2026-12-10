@@ -135,9 +135,7 @@
       "4": "ed83503c57400704fde7b8ab158ec5f3c1acac70b9f58a4888c9bf8bce89dad1",
       "5": "c004968e4278dc821f7b5079088145ceba3637ab7eb573269a37a287ad5e023e"
     },
-    "results_archive_sha256": "57166309bf7c8c3a16032361cebb4a3af0ba3d1ac98da98ba89c6e31edd6822a",
-    "results_archive_available_in_repository": false,
-    "source_commit": "60463e260ce4046d8ceeaaf96c74de757865c834"
+    "results_archive_sha256": "57166309bf7c8c3a16032361cebb4a3af0ba3d1ac98da98ba89c6e31edd6822a"
   },
   "feature_holdout": {
     "split": "First 70% of detected events for training",
