@@ -1,14 +1,13 @@
-# Large/raw source data and archived execution bundles live in GitHub Releases, not Git history.
+# Source recordings and local analysis outputs
 *.mat
 *.zip
 *.npz
 *.bin
-# Cache and local outputs
+spike_sorting_output/
 .ipynb_checkpoints/
 __pycache__/
 *.py[cod]
+.pytest_cache/
 .DS_Store
 .venv/
 *.egg-info/
-_full_validation_checkpoints/
-SpikeSorting_2019_v3_*/

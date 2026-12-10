@@ -1,90 +1,86 @@
-# Extracellular Spike Sorting — Detection, Clustering, and Validation
+# Extracellular Spike Sorting
 
-**Original academic project: 2019** · **Python-based computational validation: 2026**  
-**Data provenance:** Neural Engineering Laboratory, Iran University of Science and Technology (IUST)  
-**Reference execution:** `20261122T060055_422939Z` (22 November 2026)
+## Overview
 
-This repository documents a comparative study of extracellular spike detection, waveform features, and clustering on five **simulated**, reference-annotated recordings. The analysis examines K-means, fuzzy C-means, a self-organizing map (SOM), G-means, GMM-ICL, X-means, PG-means, HDBSCAN, and DP-means. Several methods use explicitly documented adaptations; the reported implementations should not be conflated with their canonical definitions.
+This study compares extracellular spike detection, waveform representation, and clustering across five simulated recordings. Each recording contains approximately 120 s of voltage samples at 24 kHz under the working time-unit interpretation. The pipeline uses a 300-3000 Hz Butterworth bandpass, positive-peak detection at four robust noise standard deviations, and 70-sample waveform windows. The main representation combines three-level db4 coefficients, squared Kolmogorov-Smirnov distance weights, and five-dimensional PCA with regularized scaling.
 
-The original work dates to **2019**. The current Python notebook, complete reference execution, numerical checks, and documentation were produced or revised in **2026**. The original course report does not independently date every method added to the later nine-method benchmark.
+The project began as a 2019 course project at the Neural Engineering Laboratory, Iran University of Science and Technology (IUST). In 2026 it was extended into a Python benchmark of nine clustering methods: K-means, fuzzy C-means, SOM, G-means, GMM-ICL, X-means, PG-means, HDBSCAN, and DP-means. All methods use the same primary detections and waveform representation. Separate experiments examine the cluster-count choice, feature representation, chronological holdout, and sensitivity to detection and clustering parameters.
 
-## Reference results
+## Key results
 
-| Quantity | Value | Interpretation |
-|---|---:|---|
-| Recordings × clustering methods | 5 × 9 = **45** | Primary configurations, not independent animals |
-| GMM-ICL mean ARI, all annotation codes | **0.9624** | Matched detected events, averaged across five recordings |
-| GMM-ICL mean ARI, nonzero codes | **0.9728** | Matched detected events from codes 1 and 2 |
-| Held-out event-level micro-F1, codes 1–2 | **0.9738** | Primary 4σ detector; not overall event performance |
-| Held-out event-level micro-F1, codes 0/1/2 | **0.7131** | Primary 4σ detector; missed events included |
+| Measure | Reference result |
+|---|---:|
+| Recording-method combinations | 5 x 9 = 45 |
+| GMM-ICL mean matched-event ARI, codes 0/1/2 | 0.9624 |
+| GMM-ICL mean matched-event ARI, codes 1/2 | 0.9728 |
+| Held-out micro-F1, codes 1/2, 4-sigma detection | 0.9738 |
+| Held-out micro-F1, codes 0/1/2, 4-sigma detection | 0.7131 |
+| Held-out micro-F1, codes 0/1/2, two-tier detection | 0.7368 |
 
-The event-level results use a chronological 70/30 train/test split **within each previously examined simulation**, not an external biological test cohort. The reference matching convention and training-only cluster-to-label relabeling are described in `Results/END_TO_END_PROTOCOL.json`. In particular, the 97.38% F1 for codes 1–2 must **not** be reported as an overall three-code performance figure.
+The held-out event-level scores use the last 30% of each recording by time. GMM-ICL obtained an all-code ARI of 0.8995 in simulation 3, compared with perfect agreement on the matched events of simulations 1 and 2. The two-tier detector includes additional unresolved candidates between 3.5 and 4 sigma, increasing all-code recall at the cost of precision. The tabulated scores are from the completed November 22, 2026 reference execution.
 
 ![Nine-method comparison on simulation 3](Figures/simulation_3_nine_methods.png)
 
-*Simulation 3 is an important challenging case; its performance is lower for several methods than for the easiest simulations. Results from all five are retained.*
+Simulation 3 illustrates the differences in partition geometry and estimated model order across the nine methods.
 
-### Additional visual comparisons
+![Chronological event-level evaluation](Figures/END_TO_END_TWO_TIER_COMPARISON.png)
 
-![End-to-end F1 on the chronological holdout](Figures/END_TO_END_TWO_TIER_COMPARISON.png)
+Event-level F1 for the primary and two-tier detectors, separated by the two-code and all-code scoring populations.
 
-*End-to-end held-out F1 is shown separately for codes 1–2 and for all three annotation categories. The two panels have different evaluation scopes.*
+![Wavelet feature configuration comparison](Figures/feature_config_comparison/THREE_FEATURE_CONFIG_COMPARISON.png)
 
-![Wavelet feature-configuration comparison](Figures/Feature%20Config%20Comparison/THREE_FEATURE_CONFIG_COMPARISON.png)
+Three feature representations are compared using training-only model-order selection and held-out matched-event ARI.
 
-*Three wavelet feature representations are compared using matched-event ARI and model-order stability across the five simulations.*
+![Reference category separability and recovery](Figures/identifiability_audit.png)
 
-![Identifiability and event-recovery audit](Figures/identifiability_audit.png)
+The supervised waveform separability control is shown alongside the fraction of annotated events recovered by detection.
 
-*The linear-separability positive control is compared with annotation match fractions, distinguishing cluster separability from event recovery.*
+## Repository structure
 
-## Validated reference execution
+```text
+Data/          Source descriptions and MAT file checksums
+Figures/       Selected reference figures
+Notebooks/     Spike-sorting benchmark and reproducible analysis
+Results/       Reference tables, manifest, and event-matching protocol
+Scripts/       Preprocessing, clustering, evaluation, and plotting modules
+tests/         Synthetic numerical and regression tests
+```
 
-A complete `FULL_VALIDATION=True` run on **22 November 2026** produced the archive `SpikeSorting_2019_v3_20261122T060055_422939Z_Results.zip` (48,319,586 bytes).
+## Usage
 
-- SHA-256: `57166309bf7c8c3a16032361cebb4a3af0ba3d1ac98da98ba89c6e31edd6822a`
-- Python **3.13.18**; NumPy **2.4.6**; SciPy **1.16.3**; pandas **2.2.3**; scikit-learn **1.6.1**.
-- `FULL_VALIDATION_STATUS.json` and five per-recording `COMPLETE.json` checkpoints indicate completed validation. The archive contains **45** ten-seed method/recording stability records, **270** threshold/PCA-sensitivity records, **70** method-parameter records, and polarity, onset-alignment, and permutation controls.
-- The archive contains **92** generated figures; eight selected figures and lightweight tables are tracked in this repository.
-- All 45 primary configurations have the **same scientific values** as the earlier archived run. Their measured `fit_s` timings differ, as expected across executions.
+Clone the repository and work from its root:
 
-Reference tables, input-file checksums, and completion manifests are provided so readers can inspect the archived execution and reproduce the reported analysis.
+```bash
+git clone https://github.com/SamGhanbarzadeh0/Extracellular-Spike-Sorting.git
+cd Extracellular-Spike-Sorting
+python -m pip install -r requirements.txt
+python -m pytest -q
+```
 
-An earlier **scikit-learn 1.8.0** rerun agreed exactly on 43/45 primary ARI rows and differed slightly for HDBSCAN in simulations 3 and 5. The reference-environment execution uses **1.6.1** and reports the full validation as complete. Preserve this dependency qualification when making cross-version comparisons.
+Open [the benchmark notebook](Notebooks/01_spike_sorting_benchmark.ipynb). The default `RUN_MODE = "reference"` loads the tracked tables and figures without requiring the source recordings. To repeat the analysis, place `simulation_1.mat` through `simulation_5.mat` in `Data/`, verify them against `Data/SHA256SUMS.txt`, and set `RUN_MODE = "recompute"`. For Colab, set `DATA_DIR_OVERRIDE` if the recordings are stored in a different Drive folder. Keep `FULL_VALIDATION = True` to run the ten-seed and supplementary controls. Each recomputation writes to a separate local output directory, leaving the published tables intact; `RESUME_OUTPUT_DIR` points to an earlier run if a validation stage was interrupted.
 
-## Files and download locations
+The reference environment used Python 3.13.18, NumPy 2.4.6, SciPy 1.16.3, pandas 2.2.3, and scikit-learn 1.6.1. A December 10, 2026 replay with scikit-learn 1.8.0, Python 3.13.5, NumPy 2.3.5, and SciPy 1.17.0 matched 43 of 45 primary all-code ARI values; the two differences were HDBSCAN on simulations 3 and 5. All held-out event-level micro-F1 values matched. Supplementary sweeps were also replayed, with differences in HDBSCAN-related diagnostics and small amplitude-quantile rounding differences. The [manifest](Results/manifest.json) records the reference execution, source hashes, and the replay comparison. Published figures and numerical tables remain those of the reference environment.
 
-- `Notebooks/01- Spike Sorting 2019 v3 - Final Figures and Validation.ipynb` — complete analysis notebook with its saved figures and numerical results.
-- `Results/` — CSV tables and key machine-readable manifests.
-- `Figures/` — eight selected figures. The complete figure gallery and checkpoint files remain in the full ZIP archive.
-- `Data/SHA256SUMS.txt` — checksums for the five source MAT files; data are distributed separately from Git history.
-- `Docs/VALIDATION_2026-11-22.md` — details of the reference execution, checks, and interpretation.
-- `Scripts/verify_release_artifacts.py` — offline integrity checks for the results ZIP and optional raw MAT data archive.
+## Data availability
 
-**Release assets (publish separately through GitHub Releases):**
+The five source MAT files are maintained separately from Git. Their SHA-256 fingerprints are recorded in [Data/SHA256SUMS.txt](Data/SHA256SUMS.txt). The [v1.0.0 release](https://github.com/SamGhanbarzadeh0/Extracellular-Spike-Sorting/releases/tag/v1.0.0) contains a release-asset checksum list; the full reference-results archive and source MAT bundle are not attached there as of December 10, 2026. The code license does not extend to laboratory-provided data.
 
-1. `SpikeSorting_2019_v3_20261122T060055_422939Z_Results.zip` — complete reference-run outputs (48.3 MB decimal).
-2. `Spike_Sorting_2019_Five_MAT_Data.zip` — optional raw-input bundle (approximately 112 MB decimal), subject to the author's stated publication permission and any upstream attribution requirements.
+## Limitations
 
-*These assets are prepared but not uploaded to GitHub Releases until the repository and release are created.*
+The five simulated recordings contain reference codes 0, 1, and 2. Code 0 may represent background or multi-unit activity; its biological identity, the original onset-index convention, and the millisecond interpretation of `samplingInterval` require the source simulator documentation. Matched-event ARI is conditional on detection and matching, whereas event-level F1 includes missed events and assignment errors. The chronological holdout is within recordings already used to explore features and thresholds, and training annotations are used for Hungarian relabeling only at evaluation. G-means, X-means, PG-means, HDBSCAN reassignment, and DP-means implement the adaptations described in `Scripts/clustering.py`; the GMM criterion uses a soft-entropy approximation to ICL. Absolute information criteria across feature spaces of different scales and dimensions are not directly comparable. Refractory-interval violations and event-level bootstrap intervals are descriptive diagnostics; they do not establish single-unit isolation or account for all temporal dependence.
 
-## Running the notebook
+## References
 
-1. Use **Google Colab**, preferably Python 3.13.18 for closest replay. Before running the notebook, install recorded core dependencies with `pip install -r requirements.txt` and **restart the runtime** if package versions change. Exact versions of ancillary display packages were not recorded, so this is a core dependency specification rather than a complete environment lockfile.
-2. Place `simulation_1.mat` through `simulation_5.mat` in `MyDrive/Computational Neuroscience/`, or edit `DATA_DIR_OVERRIDE` near the top of the notebook.
-3. Leave `DATASETS=(1,2,3,4,5)` and `FULL_VALIDATION=True` for the complete run. Set `FULL_VALIDATION=False` only for a shorter diagnostic run.
-4. Each run receives a unique stamp. Read `FULL_VALIDATION_STATUS.json` and `RUN_COMPLETENESS_MANIFEST.json` before reporting completion. The notebook's inline execution counters alone are not proof of completion, because some saved counters are empty.
-5. Verify the archived result files: `python Scripts/verify_release_artifacts.py --results-zip <path-to-results-zip> [--data-zip <path-to-mat-zip>]`.
+1. Quian Quiroga, R., Nadasdy, Z., & Ben-Shaul, Y. (2004). Unsupervised spike detection and sorting with wavelets and superparamagnetic clustering. *Neural Computation, 16*, 1661-1687. [doi:10.1162/089976604774201631](https://doi.org/10.1162/089976604774201631).
+2. Biernacki, C., Celeux, G., & Govaert, G. (2000). Assessing a mixture model for clustering with the integrated completed likelihood. *IEEE Transactions on Pattern Analysis and Machine Intelligence, 22*, 719-725. [doi:10.1109/34.865189](https://doi.org/10.1109/34.865189).
+3. Hamerly, G., & Elkan, C. (2003). Learning the k in k-means. *Advances in Neural Information Processing Systems 16*. [Proceedings](https://papers.nips.cc/paper_files/paper/2003/hash/234833147b97bb6aed53a8f4f1c7a7d8-Abstract.html).
+4. Pelleg, D., & Moore, A. W. (2000). X-means: Extending K-means with efficient estimation of the number of clusters. *Proceedings of ICML*. [DBLP record](https://dblp.org/rec/conf/icml/PellegM00.html).
+5. Feng, Y., & Hamerly, G. (2006). PG-means: Learning the number of clusters in data. *Advances in Neural Information Processing Systems 19*. [Proceedings](https://proceedings.neurips.cc/paper_files/paper/2006/hash/a9986cb066812f440bc2bb6e3c13696c-Abstract.html).
+6. Kulis, B., & Jordan, M. I. (2012). Revisiting k-means: New algorithms via Bayesian nonparametrics. *Proceedings of ICML*. [Author manuscript](https://arxiv.org/abs/1111.0352).
+7. Campello, R. J. G. B., Moulavi, D., & Sander, J. (2013). Density-based clustering based on hierarchical density estimates. *Advances in Knowledge Discovery and Data Mining*. [doi:10.1007/978-3-642-37456-2_14](https://doi.org/10.1007/978-3-642-37456-2_14).
 
-## Limitations and responsible interpretation
+## License
 
-- The simulation files contain reference annotation codes `0`, `1`, and `2`; the MAT files do not independently establish three isolated biological neurons or the identity of code `0`. External simulator documentation would be needed to settle those biological interpretations.
-- `samplingInterval` is interpreted in milliseconds for analysis; original acquisition/simulation documentation should be consulted before presenting the temporal unit as externally verified.
-- The label alignment for evaluation uses **training reference annotations**, while clustering/model selection does not use those labels. Thus the method is not evaluated as a fully label-free end-to-end identity-assignment system.
-- The 70/30 split protects temporal holdout **within the same simulations**; parameter and feature comparisons on these five recordings are exploratory, not independent replication or a claim of clinical validity.
-- Selected model-order and clustering procedures are adapted variants and should be cited by their actual implemented rules.
-- Results are a numerical comparison on simulations, **not validation of biological single-unit isolation** or evidence of generalization to human/animal recordings.
+The code and author-owned documentation are available under the [MIT License](LICENSE). External laboratory data and third-party material remain subject to their own terms.
 
-**Code license:** MIT (see [LICENSE](LICENSE)) for author-owned software and associated documentation. Laboratory-provided datasets and third-party material retain their respective usage terms; the MIT license does not grant rights to those external materials.
-
-**Research identifier:** [Sam Ghanbarzadeh — ORCID 0000-0003-4040-1098](https://orcid.org/0000-0003-4040-1098).
+Sam Ghanbarzadeh | [ORCID 0000-0003-4040-1098](https://orcid.org/0000-0003-4040-1098)
