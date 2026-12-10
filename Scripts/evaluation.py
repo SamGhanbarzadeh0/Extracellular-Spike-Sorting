@@ -266,7 +266,6 @@ def analyze_session(path, out, cfg, methods=METHODS, seed=None, plot=True):
 
     summary["method_details"] = details
     if plot:
-        _plot_comparison(out / f"{rec['name']}_nine_methods.png", X, labels_dict, seed)
         _plot_comparison(figure_folder / "03_nine_method_comparison.png", X, labels_dict, seed)
         plot_reference_contingencies(rec, labels_dict, pi, ti,
             figure_folder / "04_reference_contingency.png")
